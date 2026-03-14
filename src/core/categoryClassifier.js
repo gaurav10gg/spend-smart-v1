@@ -3,7 +3,7 @@
 // Checks local knownMerchants first, calls Claude API only for unknowns
 
 import { lookupMerchant } from '../data/knownMerchants';
-import { classifyWithClaude } from '../ai/claudeClient';
+import { classifyWithGemini } from '../ai/geminiClient';
 import { saveMerchant, getMerchant } from '../db/merchants';
 
 /**
@@ -29,8 +29,7 @@ export async function classifyMerchant(vpa, merchantName) {
     }
 
     // Step 3: Ask Claude API (costs API call, but only once per merchant ever)
-    const category = await classifyWithClaude(merchantName || vpa);
-
+    const category = await classifyWithGemini(merchantName || vpa);
     // Step 4: Save to SQLite so we never ask Claude again for this merchant
     await saveMerchant({
       vpa,
