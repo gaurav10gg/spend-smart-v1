@@ -1,34 +1,67 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../utils/theme';
+import { NavigationContainer }      from '@react-navigation/native';
+import { View, Text, StyleSheet }   from 'react-native';
+import { colors, fs }               from '../utils/theme';
 
 import HomeScreen    from '../screens/HomeScreen';
 import ScanScreen    from '../screens/ScanScreen';
 import HistoryScreen from '../screens/HistoryScreen';
-import InsightsScreen from '../screens/InsightsScreen';
 import BudgetScreen  from '../screens/BudgetScreen';
 
 const Tab = createBottomTabNavigator();
 
-function TabIcon({ name, focused }) {
-  const icons = {
-    Home:     focused ? '⬡' : '⬡',
-    Scan:     '⊕',
-    History:  focused ? '▤' : '▤',
-    Insights: focused ? '◈' : '◈',
-    Budget:   focused ? '◎' : '◎',
-  };
+const TABS = [
+  {
+    name:   'Home',
+    label:  'Home',
+    screen: HomeScreen,
+    icon:   (focused) => (
+      <View style={[styles.iconBox, focused && styles.iconBoxActive]}>
+        <Text style={[styles.iconEmoji]}>⊞</Text>
+      </View>
+    ),
+  },
+  {
+    name:   'Scan',
+    label:  'Scan',
+    screen: ScanScreen,
+    icon:   (focused) => (
+      <View style={[styles.scanBtn, focused && styles.scanBtnActive]}>
+        <Text style={styles.scanIcon}>⊕</Text>
+      </View>
+    ),
+  },
+  {
+    name:   'History',
+    label:  'History',
+    screen: HistoryScreen,
+    icon:   (focused) => (
+      <View style={[styles.iconBox, focused && styles.iconBoxActive]}>
+        <Text style={[styles.iconEmoji]}>≡</Text>
+      </View>
+    ),
+  },
+  {
+    name:   'Budget',
+    label:  'Budget',
+    screen: BudgetScreen,
+    icon:   (focused) => (
+      <View style={[styles.iconBox, focused && styles.iconBoxActive]}>
+        <Text style={[styles.iconEmoji]}>◎</Text>
+      </View>
+    ),
+  },
+];
+
+function TabIcon({ tab, focused }) {
   return (
-    <View style={styles.iconWrap}>
-      <Text style={[styles.icon, focused && styles.iconActive]}>
-        {icons[name]}
+    <View style={styles.tabItem}>
+      {tab.icon(focused)}
+      <Text style={[styles.tabLabel, focused && styles.tabLabelActive]}>
+        {tab.label}
       </Text>
-      <Text style={[styles.label, focused && styles.labelActive]}>
-        {name}
-      </Text>
-      {focused && <View style={styles.dot} />}
+      {focused && tab.name !== 'Scan' && <View style={styles.indicator} />}
     </View>
   );
 }
@@ -38,21 +71,23 @@ export default function AppNavigator() {
     <NavigationContainer>
       <Tab.Navigator
         screenOptions={{
-          headerShown: false,
-          tabBarStyle: styles.tabBar,
+          headerShown:     false,
+          tabBarStyle:     styles.tabBar,
           tabBarShowLabel: false,
         }}
       >
-        <Tab.Screen name="Home"     component={HomeScreen}
-          options={{ tabBarIcon: ({ focused }) => <TabIcon name="Home" focused={focused} /> }} />
-        <Tab.Screen name="Scan"     component={ScanScreen}
-          options={{ tabBarIcon: ({ focused }) => <TabIcon name="Scan" focused={focused} /> }} />
-        <Tab.Screen name="History"  component={HistoryScreen}
-          options={{ tabBarIcon: ({ focused }) => <TabIcon name="History" focused={focused} /> }} />
-        <Tab.Screen name="Insights" component={InsightsScreen}
-          options={{ tabBarIcon: ({ focused }) => <TabIcon name="Insights" focused={focused} /> }} />
-        <Tab.Screen name="Budget"   component={BudgetScreen}
-          options={{ tabBarIcon: ({ focused }) => <TabIcon name="Budget" focused={focused} /> }} />
+        {TABS.map(tab => (
+          <Tab.Screen
+            key={tab.name}
+            name={tab.name}
+            component={tab.screen}
+            options={{
+              tabBarIcon: ({ focused }) => (
+                <TabIcon tab={tab} focused={focused} />
+              ),
+            }}
+          />
+        ))}
       </Tab.Navigator>
     </NavigationContainer>
   );
@@ -61,35 +96,79 @@ export default function AppNavigator() {
 const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: '#0a0a0a',
-    borderTopColor:  'rgba(255,255,255,0.06)',
-    borderTopWidth:  1,
-    height:          64,
-    paddingBottom:   8,
+    borderTopColor:  'rgba(255,255,255,0.07)',
+    borderTopWidth:   1,
+    height:           82,
+    paddingTop:        6,
+    paddingBottom:    16,
+    paddingHorizontal: 8,
   },
-  iconWrap: {
-    alignItems:  'center',
-    gap:          4,
-    paddingTop:   8,
+  tabItem: {
+    alignItems:    'center',
+    justifyContent:'center',
+    gap:            5,
+    paddingTop:     4,
+    minWidth:       64,
   },
-  icon: {
-    fontSize:  18,
-    color:    '#444',
+
+  // Regular icon box
+  iconBox: {
+    width:           44,
+    height:          44,
+    borderRadius:    14,
+    alignItems:      'center',
+    justifyContent:  'center',
+    backgroundColor: 'transparent',
   },
-  iconActive: {
-    color: colors.neonGreen,
+  iconBoxActive: {
+    backgroundColor: 'rgba(0,255,136,0.10)',
+    borderWidth:      1,
+    borderColor:     'rgba(0,255,136,0.20)',
   },
-  label: {
-    fontSize: 9,
-    color:   '#444',
+  iconEmoji: {
+    fontSize: fs(22),
+    color:   '#f0f0f0',
   },
-  labelActive: {
-    color: colors.neonGreen,
+
+  // Scan button — special elevated style
+  scanBtn: {
+    width:           52,
+    height:          52,
+    borderRadius:    16,
+    alignItems:      'center',
+    justifyContent:  'center',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth:      1,
+    borderColor:     'rgba(255,255,255,0.12)',
+    marginTop:       -10,
   },
-  dot: {
-    width:           3,
-    height:          3,
-    borderRadius:    99,
+  scanBtnActive: {
+    backgroundColor: 'rgba(0,255,136,0.12)',
+    borderColor:     'rgba(0,255,136,0.35)',
+  },
+  scanIcon: {
+    fontSize: fs(26),
+    color:   colors.neonGreen,
+  },
+
+  // Labels
+  tabLabel: {
+    fontSize:   fs(11),
+    color:     '#555',
+    fontWeight: '400',
+    letterSpacing: 0.2,
+  },
+  tabLabelActive: {
+    color:      colors.neonGreen,
+    fontWeight: '600',
+  },
+
+  // Active indicator dot
+  indicator: {
+    width:           16,
+    height:           2,
     backgroundColor: colors.neonGreen,
-    marginTop:       2,
+    borderRadius:     99,
+    marginTop:         1,
   },
 });

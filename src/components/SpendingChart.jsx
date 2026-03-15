@@ -1,35 +1,50 @@
+// SpendingChart.jsx — fixed for real devices
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
-import { colors, spacing } from '../utils/theme';
+import { colors, fs, spacing } from '../utils/theme';
 import { formatCompact } from '../utils/formatCurrency';
 
-const WIDTH = Dimensions.get('window').width - 64;
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const CHART_HEIGHT = 100;
 
 export default function SpendingChart({ dailyTotals = [] }) {
-  if (!dailyTotals.length) return null;
+  if (!dailyTotals.length) {
+    return (
+      <View style={styles.empty}>
+        <Text style={styles.emptyText}>No data yet — make a payment to get started</Text>
+      </View>
+    );
+  }
 
-  const max    = Math.max(...dailyTotals.map(d => d.total), 1);
   const last7  = dailyTotals.slice(-7);
+  const max    = Math.max(...last7.map(d => d.total), 1);
 
   return (
     <View style={styles.wrap}>
       <View style={styles.bars}>
         {last7.map((day, i) => {
-          const height = Math.max((day.total / max) * 80, 4);
-          const isToday = i === last7.length - 1;
+          const fillHeight = Math.max((day.total / max) * CHART_HEIGHT, 6);
+          const isToday    = i === last7.length - 1;
+          const dayName    = new Date(day.date).toLocaleDateString('en-IN', { weekday: 'narrow' });
+
           return (
             <View key={day.date} style={styles.barCol}>
-              <Text style={styles.barAmt}>
-                {day.total > 0 ? formatCompact(day.total) : ''}
-              </Text>
-              <View style={styles.barTrack}>
+              {day.total > 0 && (
+                <Text style={styles.barAmt}>{formatCompact(day.total)}</Text>
+              )}
+              <View style={[styles.barTrack, { height: CHART_HEIGHT }]}>
                 <View style={[
                   styles.barFill,
-                  { height, backgroundColor: isToday ? colors.neonGreen : 'rgba(255,255,255,0.12)' }
+                  {
+                    height:          fillHeight,
+                    backgroundColor: isToday
+                      ? colors.neonGreen
+                      : 'rgba(255,255,255,0.15)',
+                  }
                 ]} />
               </View>
-              <Text style={styles.barLabel}>
-                {new Date(day.date).toLocaleDateString('en-IN', { weekday: 'narrow' })}
+              <Text style={[styles.dayLabel, isToday && styles.dayLabelActive]}>
+                {dayName}
               </Text>
             </View>
           );
@@ -40,36 +55,50 @@ export default function SpendingChart({ dailyTotals = [] }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginVertical: spacing.md },
+  wrap: {
+    marginTop: spacing.md,
+  },
   bars: {
     flexDirection:  'row',
     alignItems:     'flex-end',
     justifyContent: 'space-between',
-    gap:             8,
-    height:          120,
+    gap:             6,
+    paddingBottom:   4,
   },
   barCol: {
     flex:       1,
     alignItems: 'center',
-    gap:         4,
+    gap:         6,
   },
   barAmt: {
-    fontSize: 9,
-    color:   '#555',
+    fontSize: fs(9),
+    color:   '#666',
   },
   barTrack: {
-    flex:            1,
     width:           '100%',
     backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius:     4,
+    borderRadius:     6,
     justifyContent:  'flex-end',
+    overflow:        'hidden',
   },
   barFill: {
     width:        '100%',
-    borderRadius:  4,
+    borderRadius:  6,
   },
-  barLabel: {
-    fontSize: 10,
+  dayLabel: {
+    fontSize: fs(11),
     color:   '#555',
+  },
+  dayLabelActive: {
+    color: colors.neonGreen,
+  },
+  empty: {
+    paddingVertical: spacing.xl,
+    alignItems:     'center',
+  },
+  emptyText: {
+    fontSize: fs(13),
+    color:   '#555',
+    textAlign: 'center',
   },
 });

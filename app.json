@@ -1,32 +1,30 @@
 {
   "expo": {
-    "name": "spend-smart",
-    "slug": "spend-smart",
+    "name": "SpendSmart",
+    "slug": "spendsmart",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
-    "ios": {
-      "supportsTablet": true
-    },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      "package": "com.gaurav.spendsmart",
+      "permissions": [
+        "CAMERA",
+        "READ_SMS",
+        "RECEIVE_SMS"
+      ]
     },
     "plugins": [
-      "expo-sqlite"
-    ]
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SpendSmart needs camera access to scan UPI QR codes"
+        }
+      ],
+      "./plugins/upi-intent-plugin"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b6b25771-458d-40f3-9f7c-161bccdc51ee"
+      }
+    }
   }
 }

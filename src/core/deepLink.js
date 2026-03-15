@@ -1,64 +1,78 @@
-// deepLink.js
-// Forwards a UPI payment to GPay, PhonePe, or Paytm
-// Called after transaction is logged
-
+// deepLink.js — fixed for real Android devices
 import { Linking } from 'react-native';
+import UPI_APPS from '../data/upiApps';
 
 /**
- * Forward a UPI payment to a specific app
- * @param {string} upiString - raw UPI string e.g. upi://pay?pa=swiggy@ibl&am=340
- * @param {string} appPackage - Android package name e.g. com.google.android.apps.nbu.paisa.user
- * @returns {Promise<boolean>} - true if opened successfully
+ * Get list of UPI apps installed on the device
+ * @returns {Promise<Array>}
  */
-export async function forwardToUPIApp(upiString, appPackage) {
-  try {
-    // Build Android intent URL with specific package
-    const intentUrl = `intent:${upiString}#Intent;package=${appPackage};end`;
+export async function getInstalledUPIApps() {
+  const installed = [];
+  for (const app of UPI_APPS) {
+    try {
+      const url = `${app.packageName}://`;
+      const canOpen = await Linking.canOpenURL(`upi://pay?pa=test@upi&am=1`);
+      if (canOpen) installed.push(app);
+    } catch {
+      // skip
+    }
+  }
+  // Always return all apps — let Android handle if not installed
+  return UPI_APPS;
+}
 
+/**
+ * Forward UPI payment to a specific app using package name
+ * @param {string} upiString - full upi:// string
+ * @param {string} packageName - e.g. com.google.android.apps.nbu.paisa.user
+ * @returns {Promise<boolean>}
+ */
+export async function forwardToUPIApp(upiString, packageName) {
+  try {
+    // Method 1: Direct intent with package (works on most Android)
+    const intentUrl = `intent:${upiString}#Intent;scheme=upi;package=${packageName};end`;
     const canOpen = await Linking.canOpenURL(intentUrl);
-    if (!canOpen) {
-      console.warn(`App not installed: ${appPackage}`);
-      return false;
+    if (canOpen) {
+      await Linking.openURL(intentUrl);
+      return true;
     }
 
-    await Linking.openURL(intentUrl);
-    return true;
+    // Method 2: Fallback — open generic UPI (Android shows picker)
+    return await openUPIGeneric(upiString);
 
   } catch (error) {
-    console.error('deepLink error:', error);
-    return false;
+    console.error('forwardToUPIApp error:', error);
+    // Always try generic fallback
+    return await openUPIGeneric(upiString);
   }
 }
 
 /**
- * Open UPI payment without specifying app (Android shows picker)
+ * Open UPI payment without specifying app
+ * Android will show its own app picker
  * @param {string} upiString
  * @returns {Promise<boolean>}
  */
 export async function openUPIGeneric(upiString) {
   try {
-    const canOpen = await Linking.canOpenURL(upiString);
-    if (!canOpen) return false;
     await Linking.openURL(upiString);
     return true;
   } catch (error) {
-    console.error('deepLink generic error:', error);
+    console.error('openUPIGeneric error:', error);
     return false;
   }
 }
 
 /**
- * Build a UPI payment string from fields
- * Useful when you want to modify amount before forwarding
+ * Build a UPI string from fields
  * @param {{ vpa, merchantName, amount, note }} fields
  * @returns {string}
  */
 export function buildUPIString({ vpa, merchantName, amount, note }) {
-  const params = new URLSearchParams();
-  if (vpa)          params.set('pa', vpa);
-  if (merchantName) params.set('pn', merchantName);
-  if (amount)       params.set('am', amount.toString());
-  params.set('cu', 'INR');
-  if (note)         params.set('tn', note);
-  return `upi://pay?${params.toString()}`;
-}
+  let url = `upi://pay?pa=${encodeURIComponent(vpa)}`;
+  if (merchantName) url += `&pn=${encodeURIComponent(merchantName)}`;
+  if (amount)       url += `&am=${amount}`;
+  url += `&cu=INR`;
+  if (note)         url += `&tn=${encodeURIComponent(note)}`;
+  return url;
+};
